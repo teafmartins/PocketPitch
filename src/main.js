@@ -14,7 +14,7 @@ import {CreateGround} from '@babylonjs/core/Meshes/Builders/groundBuilder.js';
 import {CreateTorus} from '@babylonjs/core/Meshes/Builders/torusBuilder.js';
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode.js';
 import {io} from 'socket.io-client';
-import {createGame,player,start,step,kick,snapshot} from '../server/game.mjs';
+import {createGame,player,start,step,kick,snapshot,dribblePoint} from '../server/game.mjs';
 
 const $=id=>document.getElementById(id);
 let socket, myId, team=0, room=null, latest=null, local=null, engine,scene,camera,ball,models=new Map(), active=false, ping=null, lastSnap=0, lastScore='', lastTickTime=0;
@@ -117,14 +117,17 @@ function render(){
    let a=Math.min(1,dt*11);m.x+=(tx-m.x)*a;m.z+=(tz-m.z)*a;
   }else{let a=Math.min(1,dt*18);m.x+=(tx-m.x)*a;m.z+=(tz-m.z)*a;}
   if(s.freeze>0||Math.hypot(m.x-tx,m.z-tz)>3){m.x=tx;m.z=tz;}
-  m.root.position.set(m.x,0,m.z);m.root.rotation.y=Math.atan2(p.dx,p.dz);
+  m.root.position.set(m.x,0,m.z);const predictedHeading=p.id===myId&&!local&&Math.hypot(input.x,input.z)>.08; m.root.rotation.y=predictedHeading?Math.atan2(input.x,input.z):Math.atan2(p.dx,p.dz);
   let speed=Math.hypot(p.vx,p.vz),swing=Math.sin(now*.018)*Math.min(.2,speed*.028);
   m.feet[0].position.z=.12+swing;m.feet[1].position.z=.12-swing;m.arms[0].position.z=-swing;m.arms[1].position.z=swing;
  }
- const b=s.ball;let bx=b.x+b.vx*elapsed,bz=b.z+b.vz*elapsed;let a=Math.min(1,dt*24);if(s.freeze>0||Math.hypot(ball.position.x-bx,ball.position.z-bz)>3){ball.position.x=bx;ball.position.z=bz;}else{ball.position.x+=(bx-ball.position.x)*a;ball.position.z+=(bz-ball.position.z)*a;}ball.rotation.x+=b.vz*dt;ball.rotation.z-=b.vx*dt;
+ const b=s.ball;const owner=s.players.find(p=>p.id===b.owner), holder=owner&&models.get(owner.id);
+ if(holder){const pos=dribblePoint({...owner,x:holder.x,z:holder.z,dx:Math.sin(holder.root.rotation.y),dz:Math.cos(holder.root.rotation.y)});ball.position.x=pos.x;ball.position.z=pos.z;}
+ else{let bx=b.x+b.vx*elapsed,bz=b.z+b.vz*elapsed;let a=Math.min(1,dt*24);if(s.freeze>0||Math.hypot(ball.position.x-bx,ball.position.z-bz)>3){ball.position.x=bx;ball.position.z=bz;}else{ball.position.x+=(bx-ball.position.x)*a;ball.position.z+=(bz-ball.position.z)*a;}}
+ ball.rotation.x+=b.vz*dt;ball.rotation.z-=b.vx*dt;
  $('score').textContent=s.score.join(' : ');let seconds=Math.ceil(s.seconds);$('time').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
  let score=s.score.join(':');$('notice').textContent=s.phase==='ended'?'FIM DA PARTIDA':s.freeze>0?(score!=='0:0'?'GOLO!':'PREPARA-TE'):'';
- const near=me&&Math.hypot(me.x-b.x,me.z-b.z)<1.65;$('pass').textContent=near?'PASSE':'SPRINT';$('shot').textContent=near?'REMATE':'DESARME';
+ const near=me&&b.owner===me.id;$('pass').textContent=near?'PASSE':'SPRINT';$('shot').textContent=near?'REMATE':'DESARME';
  if(!$('perf').classList.contains('hidden'))$('perf').textContent=Math.round(engine.getFps())+' FPS · '+(local?'treino':(ping??'—')+' ms');
  scene.render();
 }
@@ -139,7 +142,7 @@ $('joystick').onpointermove=e=>{if(e.pointerId===joy)joyMove(e);};
 function endJoy(e){if(e.pointerId!==joy)return;joy=null;joyX=joyZ=0;$('stick').style.transform='';updateInput();}
 $('joystick').onpointerup=$('joystick').onpointercancel=$('joystick').onlostpointercapture=endJoy;
 function action(type,power){if(!active||performance.now()-lastAction<90)return;lastAction=performance.now();if(local){let p=local.players.find(p=>p.id===myId);kick(local,p,type,power);}else socket?.emit('action',{type,power});}
-function hasBall(){let p=latest?.players.find(p=>p.id===myId),b=latest?.ball;return p&&b&&Math.hypot(p.x-b.x,p.z-b.z)<1.65;}
+function hasBall(){return latest?.ball?.owner===myId;}
 $('pass').onpointerdown=e=>{$('pass').setPointerCapture(e.pointerId);if(hasBall())action('pass',.5);else passDown=true;updateInput();};
 $('pass').onpointerup=$('pass').onpointercancel=$('pass').onlostpointercapture=()=>{passDown=false;updateInput();};
 $('shot').onpointerdown=e=>{$('shot').setPointerCapture(e.pointerId);shotDown=performance.now();};
