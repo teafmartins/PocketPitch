@@ -12,7 +12,7 @@ const server=http.createServer(async(req,res)=>{
  try{let pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);let f=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));if(!f.startsWith(root+path.sep)){res.writeHead(403);return res.end();}let data=await fs.readFile(f);res.setHeader('content-type',mime[path.extname(f)]||'application/octet-stream');res.setHeader('cache-control',pathname.startsWith('/assets/')?'public,max-age=31536000,immutable':'no-cache');res.end(data);}
  catch{res.writeHead(404);res.end('Not found');}
 });
-const allowed=(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
+const allowed=[...(process.env.ALLOWED_ORIGINS||'').split(','),process.env.RENDER_EXTERNAL_URL||''].map(x=>x.trim()).filter(Boolean);
 const io=new Server(server,{maxHttpBufferSize:4096,pingInterval:10000,pingTimeout:15000,cors:{origin:allowed.length?allowed:false},allowRequest:(req,cb)=>{const origin=req.headers.origin;const same=!origin||origin===('http://'+req.headers.host)||origin===('https://'+req.headers.host);cb(null,same||allowed.includes(origin));}});
 const rooms=new Map();
 const code=()=>randomBytes(3).toString('hex').toUpperCase();
