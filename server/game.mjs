@@ -1,0 +1,79 @@
+export const W=24,L=36,GOAL=7,DT=1/60;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const norm=(x,z)=>{let l=Math.hypot(x,z);return l>1?[x/l,z/l]:[x,z]};
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+export function createGame(size=2,minutes=3){
+ return {size,seconds:minutes*60,score:[0,0],phase:'lobby',freeze:0,ball:{x:0,z:0,vx:0,vz:0},players:[],tick:0};
+}
+export function player(id,name,team,slot,bot=false,keeper=false){
+ return {id,name,team,slot,bot,keeper,x:0,z:0,vx:0,vz:0,dx:0,dz:team===0?1:-1,input:{x:0,z:0,sprint:false},cool:0,stats:{goals:0,shots:0}};
+}
+export function reset(g){
+ for(const p of g.players){p.x=p.keeper?0:(g.size===1?0:(p.slot===0?-5:5));p.z=(p.team===0?-1:1)*(p.keeper?16:6);p.vx=p.vz=0;p.dx=0;p.dz=p.team===0?1:-1;}
+ Object.assign(g.ball,{x:0,z:0,vx:0,vz:0,last:null});g.freeze=1.6;
+}
+export function start(g){
+ g.players=g.players.filter(p=>!p.bot);
+ for(let t=0;t<2;t++){
+  for(let i=0;i<g.size;i++)if(!g.players.some(p=>p.team===t&&p.slot===i))g.players.push(player('bot'+t+i,'BOT',t,i,true));
+  g.players.push(player('keeper'+t,'GR',t,-1,true,true));
+ }
+ g.phase='playing';reset(g);
+}
+export function kick(g,p,type,power=0.5){
+ if(g.phase!=='playing'||g.freeze>0||p.cool>0||distance(p,g.ball)>1.65)return false;
+ const b=g.ball;let dx=p.dx,dz=p.dz;
+ if(type==='pass'){
+  const mates=g.players.filter(q=>q.team===p.team&&!q.keeper&&q.id!==p.id).sort((a,b)=>distance(a,p)-distance(b,p));
+  if(mates.length){dx=mates[0].x-p.x;dz=mates[0].z-p.z;}
+ }
+ if(type==='shot'&&Math.abs(dx)+Math.abs(dz)<.1)dz=p.team===0?1:-1;
+ let len=Math.hypot(dx,dz)||1;
+ const speed=type==='pass'?13: type==='tackle'?10:16+clamp(power,0,1)*16;
+ b.vx=dx/len*speed;b.vz=dz/len*speed;b.last=p.id;p.cool=.35;
+ if(type==='shot')p.stats.shots++;
+ return true;
+}
+export function step(g,dt=DT){
+ if(g.phase!=='playing')return;
+ g.tick++;
+ if(g.freeze>0){g.freeze=Math.max(0,g.freeze-dt);return;}
+ g.seconds=Math.max(0,g.seconds-dt);
+ if(g.seconds===0){g.phase='ended';return;}
+ const b=g.ball;
+ for(const p of g.players){
+  p.cool=Math.max(0,p.cool-dt);
+  let input=p.input;
+  if(p.bot){
+   const own=p.team===0?-1:1;
+   let tx=b.x,tz=b.z;
+   if(p.keeper){tx=clamp(b.x,-3,3);tz=own*16.1;if(Math.abs(b.z-own*16)<2)tz=clamp(b.z,own<0?-17:14,own<0?-14:17);}
+   else if(g.players.some(q=>q!==p&&q.team===p.team&&!q.keeper&&distance(q,b)+1<distance(p,b))){tx=p.slot===0?-6:6;tz=clamp(b.z+own*4,-13,13);}
+   let dx=tx-p.x,dz=tz-p.z,l=Math.hypot(dx,dz);input={x:l>.2?dx/Math.max(1,l):0,z:l>.2?dz/Math.max(1,l):0,sprint:false};
+   if(distance(p,b)<1.5&&p.cool===0){p.dx=-p.x*.1;p.dz=-own;kick(g,p,'shot',.35);}
+  }
+  let [ix,iz]=norm(Number(input.x)||0,Number(input.z)||0);
+  let speed=p.keeper?6:input.sprint?10:7.3;
+  const blend=Math.min(1,dt*22);
+  p.vx+=(ix*speed-p.vx)*blend;p.vz+=(iz*speed-p.vz)*blend;
+  if(Math.hypot(ix,iz)>.08){p.dx=ix;p.dz=iz;}
+  p.x=clamp(p.x+p.vx*dt,-W/2+.65,W/2-.65);
+  p.z=clamp(p.z+p.vz*dt,-L/2+.65,L/2-.65);
+ }
+ for(let i=0;i<g.players.length;i++)for(let j=i+1;j<g.players.length;j++){
+  const a=g.players[i],c=g.players[j];let dx=c.x-a.x,dz=c.z-a.z,d=Math.hypot(dx,dz);
+  if(d<1.12){if(d<.001){dx=1;dz=0;d=1;}let k=(1.12-d)/2;a.x-=dx/d*k;a.z-=dz/d*k;c.x+=dx/d*k;c.z+=dz/d*k;}
+ }
+ for(const p of g.players){
+  let dx=b.x-p.x,dz=b.z-p.z,d=Math.hypot(dx,dz);
+  if(d<.98&&d>.001){let nx=dx/d,nz=dz/d;b.x=p.x+nx*.98;b.z=p.z+nz*.98;let v=(b.vx-p.vx)*nx+(b.vz-p.vz)*nz;if(v<0){b.vx-=1.55*v*nx;b.vz-=1.55*v*nz;b.last=p.id;}b.vx+=p.vx*.12;b.vz+=p.vz*.12;}
+ }
+ b.x+=b.vx*dt;b.z+=b.vz*dt;
+ b.vx*=Math.pow(.68,dt);b.vz*=Math.pow(.68,dt);
+ if(Math.abs(b.x)>W/2-.3){b.x=Math.sign(b.x)*(W/2-.3);b.vx*=-.8;}
+ if(Math.abs(b.z)>L/2-.3){
+  if(Math.abs(b.x)<GOAL/2-.3){let team=b.z>0?0:1;g.score[team]++;let scorer=g.players.find(p=>p.id===b.last&&p.team===team);if(scorer)scorer.stats.goals++;reset(g);}
+  else{b.z=Math.sign(b.z)*(L/2-.3);b.vz*=-.8;}
+ }
+}
+export function snapshot(g){return {phase:g.phase,seconds:g.seconds,score:g.score,freeze:g.freeze,ball:g.ball,tick:g.tick,players:g.players.map(({id,name,team,slot,bot,keeper,x,z,vx,vz,dx,dz,stats})=>({id,name,team,slot,bot,keeper,x,z,vx,vz,dx,dz,stats}))};}
