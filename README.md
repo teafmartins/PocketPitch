@@ -1,4 +1,4 @@
-# PocketPitch v0.1.1
+# PocketPitch v0.1.2
 Original mobile-first arcade football prototype. Portrait full-pitch 90-degree orthographic 3D view, tiny stylized players, local practice and private real-time matches. UI in Portuguese.
 
 ## Local setup (Node 22.12+ or 24, npm)
@@ -29,6 +29,9 @@ Docker alternative: docker build -t pocketpitch . ; docker run --rm -p 3001:3001
 
 ## Controls
 Touch joystick: move. A loose ball or pass is controlled on contact; the ball follows the player's feet until a pass, shot or successful opponent tackle. Near ball: pass / hold and release shot. Away from ball: hold sprint / attempt tackle. Keyboard: WASD or arrows, Shift sprint, J pass, K or Space hold to shoot. Each team sees its own goal at the bottom. Gear toggles diagnostics. Back button leaves the match.
+
+## Visual update
+V0.1.2 features a dark green pitch with 12 mowing stripes, four three-tier stands and a deterministic low-poly crowd. Static hardware instancing keeps crowd rendering efficient where supported, with a reduced-crowd fallback. The camera fits the whole stadium in portrait and landscape.
 
 ## Architecture / current limitations
 Babylon.js WebGL rendering, client prediction and smoothing, Socket.IO transport, authoritative 60 Hz simulation and 30 Hz snapshots. Custom lightweight deterministic planar ball/player physics rather than Havok/Rapier at this stage. No jump/airborne ball yet. The initial prototype uses primitive 3D characters, not the concept-art models. No music, production character art, automatic reconnect into active matches, QR codes, persistent accounts, tournaments, or gamepad yet. When disconnected, a bot takes the place of a player in a running room. Room data is in memory; restart removes matches. No real-device FPS benchmark has been performed. Public production deployment needs additional load/security testing, rate limits and operational monitoring.

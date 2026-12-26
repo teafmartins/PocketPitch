@@ -1,4 +1,5 @@
 import './style.css';
+import {buildStadium,stadiumFrustum} from './stadium.js';
 import {Engine} from '@babylonjs/core/Engines/engine.js';
 import {Scene} from '@babylonjs/core/scene.js';
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera.js';
@@ -62,8 +63,7 @@ function initScene(){
  new HemisphericLight('ambient',new Vector3(0,1,0),scene).intensity=.9;
  new DirectionalLight('sun',new Vector3(-.5,-1,.4),scene).intensity=1.2;
  for(const [k,v] of Object.entries({green:'#26844a',green2:'#2a9452',rim:'#254437',white:'#e6f4df',red:'#f3424d',blue:'#2c86ef',skin:'#e0a678',hair:'#332a24',shorts:'#e9eef2',shoe:'#17252d',shadow:'#1b5834',mint:'#78ffa9',black:'#222a2e',keeper0:'#ffad45',keeper1:'#55c6e8'}))materials[k]=mat(k,v);
- ground('rim',0,0,26,40,materials.rim,0);
- for(let i=0;i<10;i++)ground('grass',0,-16.2+i*3.6,24,3.6,i%2?materials.green:materials.green2);
+ buildStadium(scene);
  line(-12,-18,12,-18);line(-12,18,12,18);line(-12,-18,-12,18);line(12,-18,12,18);line(-12,0,12,0);
  let mid=ring('circle',3.3,.085,materials.white);mid.position.y=.045;
  ground('center',0,0,.2,.2,materials.white,.053);
@@ -82,7 +82,7 @@ function initScene(){
  engine.runRenderLoop(render);
  new ResizeObserver(resize).observe($('field'));
 }
-function resize(){if(!engine||!active)return;engine.resize();let w=engine.getRenderWidth(),h=engine.getRenderHeight();if(!w||!h)return;let halfY=Math.max(20.3,13.2*h/w),halfX=halfY*w/h;camera.orthoLeft=-halfX;camera.orthoRight=halfX;camera.orthoTop=halfY;camera.orthoBottom=-halfY;}
+function resize(){if(!engine||!active)return;engine.resize();let w=engine.getRenderWidth(),h=engine.getRenderHeight();if(!w||!h)return;let {halfY,halfX}=stadiumFrustum(w/h);camera.orthoLeft=-halfX;camera.orthoRight=halfX;camera.orthoTop=halfY;camera.orthoBottom=-halfY;}
 function avatar(p){
  let root=new TransformNode('player'+p.id,scene);
  let shadow=ground('shadow',0,0,.88,.72,materials.shadow,.045);shadow.parent=root;
