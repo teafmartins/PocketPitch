@@ -1,17 +1,11 @@
 # PocketPitch v0.1.2
 Original mobile-first arcade football prototype. Portrait full-pitch 90-degree orthographic 3D view, tiny stylized players, local practice and private real-time matches. UI in Portuguese.
 
-## Visual concepts
+## Current visual direction
 
-These original images show the intended visual direction, not screenshots of the current playable prototype. The smaller-player concept is the approved direction.
+Approved visual reference for PocketPitch (concept art, not a screenshot of the playable build).
 
-<table>
-  <tr><th>Approved gameplay direction</th><th>Initial concept</th></tr>
-  <tr>
-    <td><img src="docs/images/gameplay-concept.webp" alt="PocketPitch visual concept with small players and full vertical pitch" width="300"></td>
-    <td><img src="docs/images/initial-concept.webp" alt="Early PocketPitch visual concept" width="300"></td>
-  </tr>
-</table>
+<img src="docs/images/gameplay-concept.webp" alt="PocketPitch visual concept with small players and full vertical pitch" width="320">
 
 [Play the current prototype](https://pocketpitch.onrender.com/)
 
