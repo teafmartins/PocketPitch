@@ -12,6 +12,11 @@ Open http://localhost:3001. Other phones on the same LAN can open http://<server
 
 For development: run npm run server and npm run dev in separate terminals. Vite proxies Socket.IO to port 3001.
 
+## Render (free, all-in-one)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/teafmartins/PocketPitch)
+
+The included `render.yaml` Blueprint creates a single free Node.js web service in Frankfurt, serving the game and Socket.IO using the same domain. Review the selected plan before approving deployment. Render provides the port and HTTPS; no separate frontend URL or database is required. Automatic deployments follow commits to main when the repository is connected. Free service can sleep after inactivity and a restart clears in-memory rooms. This is a test deployment, not production.
+
 ## Vercel frontend + persistent Node backend
 1. Create a GitHub repository and push these source files (not node_modules/dist).
 2. On the backend host run npm ci and npm run build, then run node server/index.mjs as a persistent service. PORT defaults to 3001. Health endpoint: /health.
